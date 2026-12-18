@@ -1,0 +1,14 @@
+.env*
+.DS_Store
+dist/
+node_modules/
+*progress*.json
+*.sqlite*
+*.pem
+*.key
+.firebase/
+.firebaserc
+firebase-debug*
+firestore.rules
+dist/
+*.local.*
