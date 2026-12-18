@@ -3,7 +3,7 @@
 | Checkpoint | Status | Review |
 | --- | --- | --- |
 | 1. Mobile reading list | Passed locally | 117 entries, 390 px viewport, saved checkmarks after refresh. Three labs require desktop files. |
-| 2. Personal public repo | Awaiting account confirmation | Verify the public source contains no private history, credentials, notes or backups. |
+| 2. Personal public repo | Published | Verified anonymous access to the main branch. Reviewed tracked files and commit history before publication. |
 | 3. Google sign-in and storage | Built, cloud test pending | Verify the owner can save a note. Verify signed-out access and a second account cannot read it. Check Spark and no billing account. |
 | 4. Chrome extension | Local integration passed | Mark an item with the dashboard closed. Undo on the dashboard and refresh. Repeat with the live service and confirm the iPhone receives the change. |
 | 5. iPhone release | Pending | Add to Home Screen from Safari. Reopen, check a reading, edit a note and verify the Mac receives both. |
