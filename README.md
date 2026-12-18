@@ -6,7 +6,7 @@ A mobile reading list for articles and hands-on labs. Filter by time, save notes
 
 - [x] 1 · Mobile dashboard. Open web/index.html, select a time budget, check an article and refresh.
 - [x] 2 · Published [reading-desk](https://github.com/amitmodi/reading-desk) and verified public access.
-- [ ] 3 · Connect Google sign-in and private progress storage. Test access from a second account.
+- [x] 3 · Verified live Google sign-in and private note sync. Tested other-account access in the Firebase rules simulator.
 - [ ] 4 · Connect the Chrome extension. Check and undo an item on both devices.
 - [ ] 5 · Deploy on Firebase Spark and test the iPhone Home Screen app.
 
