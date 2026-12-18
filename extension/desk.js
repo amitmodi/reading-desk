@@ -12,7 +12,7 @@ function update(){
  document.querySelector('#summary').textContent=n+' of '+total+' complete · '+(m>=60?Math.floor(m/60)+'h ':'')+m%60+'m left';
  const bar=document.querySelector('progress');bar.max=total;bar.value=n;
 }
-window.onstorage=update;
+restore();
 function render(){
  list.replaceChildren();
  for(const [i,[g,title,url,m]] of entries.entries()){

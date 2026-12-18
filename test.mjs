@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const code=await readFile('web/sync.js','utf8');
+const merge=vm.runInNewContext(code.split('let collection')[0]+'mergeEntry');
+const a={done:true,checkedAt:8,note:'first',noteAt:2};
+const b={done:false,checkedAt:3,note:'latest',noteAt:10};
+assert.deepEqual({...merge(a,b)},{...a,note:'latest',noteAt:10});
+assert.deepEqual({...merge(b,a)},{...a,note:'latest',noteAt:10});
+assert.equal(merge(a,{done:false,checkedAt:9}).done,false);
+assert.equal(merge(a,{note:'',noteAt:9}).note,'');
+assert.equal(merge({done:true,date:4},{}).checkedAt,4);
+console.log('Passed 5 progress and note merge tests');
