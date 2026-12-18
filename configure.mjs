@@ -13,7 +13,8 @@ service cloud.firestore {
       }
       allow read: if owner();
       allow create, update: if owner() && id.matches('[0-9]{1,3}')
-        && request.resource.data.keys().hasOnly(['done','checkedAt','note','noteAt'])
+        && request.resource.data.keys().hasOnly(['done','checkedAt','note','noteAt','openedAt'])
+        && request.resource.data.get('openedAt',0) is int
         && request.resource.data.done is bool
         && request.resource.data.checkedAt is int
         && request.resource.data.noteAt is int

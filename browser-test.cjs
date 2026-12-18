@@ -1,0 +1,35 @@
+const {chromium}=require('playwright');
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),http=require('http');
+(async()=>{
+const dir=fs.realpathSync(fs.mkdtempSync(path.join(require('os').tmpdir(),'desk-test-')));
+fs.cpSync('dist',dir,{recursive:true});
+const id=[...crypto.createHash('sha256').update(dir).digest('hex').slice(0,32)].map(x=>String.fromCharCode(97+parseInt(x,16))).join('');
+const server=http.createServer((req,res)=>{
+ let name=path.basename(req.url.split('?')[0])||'index.html';
+ if(!['index.html','sync.js','app.webmanifest','icon.png'].includes(name)){res.writeHead(404);return res.end()}
+ res.writeHead(200,{'Content-Type':name==='sync.js'?'application/javascript':'text/html'});res.end(fs.readFileSync('web/'+name))
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let b;
+try{
+const url='http://127.0.0.1:'+server.address().port+'/';
+let config=JSON.parse(fs.readFileSync(dir+'/manifest.json'));
+config.host_permissions=config.content_scripts[0].matches=['http://127.0.0.1/*'];
+fs.writeFileSync(dir+'/manifest.json',JSON.stringify(config));
+fs.writeFileSync(dir+'/list.js',fs.readFileSync(dir+'/list.js','utf8').replace(/const dashboardURL=.*?, entries=/,'const dashboardURL='+JSON.stringify(url)+', entries='));
+b=await chromium.launchPersistentContext('',{...(process.env.TEST_CHROME?{executablePath:process.env.TEST_CHROME}:{channel:'chromium'}),headless:true,args:['--load-extension='+dir,'--disable-extensions-except='+dir]});
+let p=await b.newPage();p.setDefaultTimeout(10000);p.on('pageerror',console.log);
+await p.goto('chrome-extension://'+id+'/desk.html');
+const wait=b.waitForEvent('page',{timeout:10000});await p.check('#check0');const d=await wait;
+d.setDefaultTimeout(10000);
+await d.waitForFunction(()=>window.done?done(0):document.querySelector('#list input')?.checked);
+await d.locator('#list input').first().uncheck();
+await p.waitForFunction(()=>!document.querySelector('#check0').checked);
+await p.check('#check1');await d.waitForFunction(()=>done(1));
+await d.locator('#n1 textarea').evaluate(el=>{el.value='keep me';el.dispatchEvent(new Event('input'))});
+await d.locator('#file').setInputFiles({name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({key:'old-reader-v1',data:{0:{note:'restore me'},3:{date:1234}}}))});
+await d.waitForFunction(()=>state(3).date===1234&&state(0).note==='restore me'&&state(1).note==='keep me');
+await d.click('#historyBtn');await d.locator('#copies a').first().waitFor();
+await d.reload();await d.waitForFunction(()=>state(1).note==='keep me'&&state(3).date===1234);await d.waitForFunction(()=>done(1)&&!done(0));console.log('Passed dashboard closed, extension check, undo, recheck and reload')
+}finally{await b?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}
+})()

@@ -1,10 +1,32 @@
 // Merge notes and completion independently. Only completion crosses the extension boundary.
 function fields(v={}) {
- return {done:!!v.done,checkedAt:v.checkedAt||(v.done?v.date||1:0),note:v.note||'',noteAt:v.noteAt||(v.note?1:0)};
+ return {openedAt:v.openedAt||(!v.done?v.date||0:0),done:!!v.done,checkedAt:v.checkedAt||(v.done?v.date||1:0),note:v.note||'',noteAt:v.noteAt||(v.note?1:0)};
 }
 function mergeEntry(a,b){
  const x=fields(a),y=fields(b);
- return {...(x.checkedAt>y.checkedAt?x:y),...(x.noteAt>y.noteAt?{note:x.note,noteAt:x.noteAt}:{note:y.note,noteAt:y.noteAt})};
+ return {...(x.checkedAt>y.checkedAt?x:y),openedAt:Math.max(x.openedAt,y.openedAt),...(x.noteAt>y.noteAt?{note:x.note,noteAt:x.noteAt}:{note:y.note,noteAt:y.noteAt})};
+}
+function materialize(v){
+ return {...v,date:v.done?v.checkedAt:v.openedAt>v.checkedAt?v.openedAt:null};
+}
+function mergeBackup(current,backup){
+ if(!backup||!backup.data||Array.isArray(backup.data)||typeof backup.data!=='object'||typeof backup.key!=='string'||!backup.key.endsWith('-reader-v1'))throw Error('Invalid backup');
+ const result={...current};
+ for(const [k,v] of Object.entries(backup.data)){
+  if(!/^(0|[1-9]\d*)$/.test(k)||+k>=117||!v||typeof v!=='object'||Array.isArray(v)||typeof(v.done??false)!=='boolean'||typeof(v.note??'')!=='string'||v.note?.length>30000)throw Error('Invalid item');
+  for(const t of [v.date,v.openedAt,v.checkedAt,v.noteAt])if(t!=null&&(!Number.isSafeInteger(t)||t<0||t>Date.now()+300000))throw Error('Invalid time');
+  const a=fields(current[k]),b=fields(v);
+  const merged=mergeEntry(a,b);
+  if(b.note&&!a.note){merged.note=b.note;merged.noteAt=Date.now()}
+  if(a.note&&b.note&&a.note!==b.note){
+   merged.note=a.note.includes(b.note)?a.note:a.note+'\n\n'+b.note;
+   if(merged.note.length>30000)throw Error('Combined notes too long');
+   merged.noteAt=Date.now()
+  }
+  if(!b.note&&a.note){merged.note=a.note;merged.noteAt=a.noteAt}
+  result[k]=materialize(merged);
+ }
+ return result
 }
 let collection,unsubscribe,timer;
 const remote=new Map();
@@ -16,8 +38,9 @@ function pushChanges(){
   const writes=[];
   for(const i of ids){
    const v=fields(data[i]),prev=remote.get(i);
-   if(!v.checkedAt&&!v.noteAt)continue;
+   if(!v.openedAt&&!v.checkedAt&&!v.noteAt)continue;
    const patch={};
+   if(!prev||v.openedAt>prev.openedAt)patch.openedAt=v.openedAt;
    if(!prev||v.checkedAt>prev.checkedAt)Object.assign(patch,{checkedAt:v.checkedAt,done:v.done});
    if(!prev||v.noteAt>prev.noteAt)Object.assign(patch,{noteAt:v.noteAt,note:v.note});
    if(Object.keys(patch).length)writes.push(collection.doc(String(i)).set(patch,{merge:true}));
@@ -41,7 +64,7 @@ window.addEventListener('message',e=>{
  for(const i of ids){
   const v=e.data.checks?.[i];
   if(!Number.isSafeInteger(v?.t)||typeof v.done!=='boolean'||v.t<=fields(data[i]).checkedAt)continue;
-  data[i]={...data[i],done:v.done,checkedAt:v.t,date:v.done?v.t:null};changed=true;
+  data[i]=materialize({...fields(data[i]),done:v.done,checkedAt:v.t});changed=true;
  }
  if(changed){save();refreshView()}else shareChecks();
 });
@@ -70,7 +93,7 @@ async function start(){
   if(!user)return;
   statusText('Connecting…');
   const ref=firebase.firestore().collection('readers').doc(user.uid).collection('items');
-  unsubscribe=ref.onSnapshot(snap=>{
+  unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{
    if(snap.metadata.fromCache)return;
    collection=ref;
    let changed=false;
@@ -79,11 +102,13 @@ async function start(){
     const r=fields(change.doc.data());remote.set(i,r);
     const v=mergeEntry(data[i],r);
     if(JSON.stringify(v)===JSON.stringify(fields(data[i])))return;
-    data[i]={...data[i],...v,date:v.checkedAt?(v.done?v.checkedAt:null):data[i]?.date||null};changed=true;
+    data[i]=materialize(v);changed=true;
    });
    statusText('Connected');
    if(changed){save();refreshView()}else pushChanges();
   },()=>{collection=null;statusText('Sync unavailable · check account')});
  });
 }
+window.addEventListener('online',pushChanges);
+window.addEventListener('focus',pushChanges);
 start().catch(()=>statusText('Offline · saved on this device'));
