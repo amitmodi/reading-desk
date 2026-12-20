@@ -14,3 +14,10 @@ manifest.host_permissions=matches;
 manifest.content_scripts=[{matches,js:['connect.js']}];
 manifest.version='2.0';
 await writeFile('dist/manifest.json',JSON.stringify(manifest,null,2));
+// Keep public reports readable even during a hosting outage.
+for(const [g,,href] of rows){
+ if(g!==9)continue;
+ if(!/^\/Backend-[a-z-]+\.html$/.test(href))throw Error('Invalid report path');
+ const page=await readFile('web'+href,'utf8');
+ await writeFile('dist'+href,page.replaceAll('href="/#reports"', 'href="'+url.href+'#reports"'));
+}

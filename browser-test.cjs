@@ -58,6 +58,7 @@ await d.goto(url+'?verify#reports');
 await d.waitForFunction(()=>document.querySelector('#heading').textContent==='Custom Reports');
 await p.selectOption('#topic','5');
 if(await p.locator('article').count()!==2)throw Error('Reports missing');
+const local=await b.newPage();await local.goto(await p.locator('article a').first().getAttribute('href'));await local.locator('h1').waitFor();await local.close();
 await d.locator('#list input').first().check();
 await p.waitForFunction(()=>document.querySelector('#check132')?.checked);
 for(const [name,num] of [['Backend-customer-insights',2],['Backend-architecture-tradeoffs',4]]){

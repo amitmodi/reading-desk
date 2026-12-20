@@ -18,7 +18,7 @@ function render(){
  for(const [i,[g,title,url,m]] of Array.from(entries.entries()).sort((a,b)=>a[1][0]===8&&b[1][0]===8?a[1][1].localeCompare(b[1][1],'en',{numeric:true}):a[0]-b[0])){
  if(Math.max(0,g-4)!=topic.value||m>+time.value)continue;
  const a=document.createElement('a'),sub=document.createElement('small');
- a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title;
+ a.href=g===9?chrome.runtime.getURL(new URL(url).pathname.slice(1)):url;a.target='_blank';a.rel='noopener';a.textContent=title;
  if(url.startsWith("file:"))a.onclick=e=>{e.preventDefault();chrome.tabs.create({url})};
  sub.textContent=(g===8?'Build':g===6?'Try':'Read')+' · '+m+' min';a.append(sub);const row=document.createElement('article'),box=document.createElement('input');
  box.type='checkbox';box.id='check'+i;box.setAttribute('aria-label','Completed: '+title);
