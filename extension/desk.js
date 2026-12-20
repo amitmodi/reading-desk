@@ -1,5 +1,5 @@
 const topic=document.querySelector('#topic'),time=document.querySelector('#time'),list=document.querySelector('section');
-['Core reading','Agent swarms','Hands-on labs','Further reading','Build and test an inventory app'].forEach((x,i)=>topic.add(new Option(x,i)));
+['Core reading','Agent swarms','Hands-on labs','Further reading','Build and test an inventory app','Custom Reports'].forEach((x,i)=>topic.add(new Option(x,i)));
 [10,15,30,60,90,120].forEach(x=>time.add(new Option('≤ '+x+' min',x)));
 function update(){
  let total=0,n=0,m=0;

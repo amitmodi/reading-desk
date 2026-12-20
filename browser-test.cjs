@@ -6,7 +6,7 @@ fs.cpSync('dist',dir,{recursive:true});
 const id=[...crypto.createHash('sha256').update(dir).digest('hex').slice(0,32)].map(x=>String.fromCharCode(97+parseInt(x,16))).join('');
 const server=http.createServer((req,res)=>{
  let name=path.basename(req.url.split('?')[0])||'index.html';
- if(!['index.html','practice.html','practice.js','sync.js','app.webmanifest','icon.png'].includes(name)){res.writeHead(404);return res.end()}
+ if(!['Backend-customer-insights.html','Backend-architecture-tradeoffs.html','index.html','practice.html','practice.js','sync.js','app.webmanifest','icon.png'].includes(name)){res.writeHead(404);return res.end()}
  res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript':'text/html'});res.end(fs.readFileSync('web/'+name))
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -54,5 +54,19 @@ await p.selectOption('#topic','4');await p.waitForFunction(()=>document.querySel
 await d.reload();await d.waitForFunction(()=>done(117)&&done(1)&&state(1).note==='keep me');
 await d.selectOption('#budget','60');await d.waitForFunction(()=>document.querySelectorAll('.guide').length===9);
 console.log('Passed track order, time filters and progress preservation');
+await d.goto(url+'?verify#reports');
+await d.waitForFunction(()=>document.querySelector('#heading').textContent==='Custom Reports');
+await p.selectOption('#topic','5');
+if(await p.locator('article').count()!==2)throw Error('Reports missing');
+await d.locator('#list input').first().check();
+await p.waitForFunction(()=>document.querySelector('#check132')?.checked);
+for(const [name,num] of [['Backend-customer-insights',2],['Backend-architecture-tradeoffs',4]]){
+ await d.goto(url+name+'.html');
+ if(await d.evaluate(()=>document.body.scrollWidth>innerWidth))throw Error('Report overflow');
+ const pdf=await d.pdf({preferCSSPageSize:true});
+ const pages=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
+ console.log(name,pages);
+ if(pages!==num)throw Error('Unexpected pagination');
+}
 }finally{await b?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}
 })()

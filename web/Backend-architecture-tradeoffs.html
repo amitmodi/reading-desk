@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The cost of keeping applications separate · Reading Desk</title>
+<style>body{margin:auto;padding:4vw;max-width:760px;background:#fafaf6;color:#193b38;font:18px/1.6 system-ui}h1,h2,h3{line-height:1.18;margin-top:1.6em}h1{font-size:clamp(32px,6vw,50px)}a{color:#116c60;text-underline-offset:3px}nav{display:flex;justify-content:space-between;font-size:15px}table{border-collapse:collapse;font-size:16px}td,th{padding:10px;text-align:left;vertical-align:top;border-bottom:1px solid #bfd5cb}th{background:#dfeee8}section+section{margin-top:3em;border-top:2px solid #11785c} @media screen and (max-width:600px){table,tbody,tr,td{display:block}thead{display:none}td:first-child{background:#dfeee8}td:nth-child(2):before{content:'Quiet periods · ';font-weight:bold}td:nth-child(3):before{content:'Traffic spike · ';font-weight:bold}}@page{size:letter;margin:.5in}@media print{nav{display:none}body{max-width:none;background:white;color:black;padding:0}body,h1,h2,h3,table{font:10pt/1.25 Calibri,Arial,sans-serif}h1,h2,h3{font-weight:bold;margin:10pt 0 4pt}p{margin:6pt 0}section+section{break-before:page;margin:0;border:none}td,th{padding:5pt}a{color:inherit}}</style>
+<nav><a href="/#reports">← Custom Reports</a><a href="/#reports">Progress &amp; notes</a></nav><main><section><h1>The cost of keeping applications separate</h1>
+<p><strong>1 of 4 · Architectural differences across five platforms</strong><br>Public documentation review · December 2026</p>
+<p>Imagine you run four applications. Each has its own customers and access rules. Most of the day, all four sit idle. Then a burst of activity hits one application. The other three still need to respond quickly.</p>
+<p>Giving each application its own database server makes that last requirement easier to meet. It also leaves you paying for capacity you rarely use. Sharing a server puts spare capacity to work, but a busy application can make the others wait.</p>
+<p>There’s a third option. You can keep each application’s data separate and decide independently when to allocate compute. The five platforms in this report give you different degrees of control over those two decisions.</p>
+<h3>One application, three moments</h3>
+<p><strong>Between requests</strong>, look at the bill. A running database, stored data and individual reads can each carry a charge. An idle application can still incur all three if it keeps a live connection open and receives updates.</p>
+<p><strong>During a spike</strong>, look at the other applications. A fast response from the busy application tells you little about its neighbors. A delay in an otherwise quiet application can reveal contention for shared capacity.</p>
+<p><strong>Before a release</strong>, follow one change from the screen to the database and on to a background worker. A developer can safely update a copy of a record and still send a real notification. Copying data solves only part of the problem.</p>
+<h3>A fair comparison</h3>
+<p>Supabase, Firebase and Oracle Fusabase cover several services behind an application. Snowflake and Databricks Lakebase enter this comparison at the data layer. We’ll compare their data and compute choices directly and call out the work that falls to the application team.</p>
+<p>This review borrows the scenario approach from <a href="https://www.sei.cmu.edu/library/the-architecture-tradeoff-analysis-method/">Carnegie Mellon’s Architecture Tradeoff Analysis Method</a>. The four applications are a thought experiment. The product behavior comes from public documentation. The final page proposes tests for a real workload.</p>
+</section><section><h2>2 of 4 · Separate data, shared capacity and the bill</h2>
+<p><strong>Four quiet applications.</strong> Start with a quiet morning. All four applications still hold data. The difference is the cost of keeping them ready for the next request.</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>During quiet periods</th>
+<th>During a simultaneous spike</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Supabase</strong></td>
+<td>Each running paid project accrues <a href="https://supabase.com/docs/guides/platform/manage-your-usage/compute">dedicated PostgreSQL compute hours</a>. All four contribute to the bill before credits.</td>
+<td>Separate instances reduce contention between projects. Each needs enough capacity for its own peak. Combining apps in one project pools spare capacity but couples load and maintenance.</td>
+</tr>
+<tr>
+<td><strong>Firebase</strong></td>
+<td><a href="https://firebase.google.com/docs/firestore/pricing">Firestore Standard</a> charges for operations, storage and network use. Four projects do not impose four always-on database compute charges.</td>
+<td>A popular feature can multiply reads across clients. Even at steady customer traffic, live updates and reconnects can increase billed work. Other Firebase services have separate meters.</td>
+</tr>
+<tr>
+<td><strong>Snowflake</strong></td>
+<td>Four databases can use one <a href="https://docs.snowflake.com/en/user-guide/cost-understanding-compute">virtual warehouse</a>. A suspended warehouse stops consuming compute credits. Each start carries a 60-second minimum.</td>
+<td>Queries can <a href="https://docs.snowflake.com/en/en/user-guide/performance-query-warehouse-queue">queue behind one another</a>. Separate warehouses isolate competing queries, but each resumes and accrues credits independently.</td>
+</tr>
+<tr>
+<td><strong>Databricks Lakebase</strong></td>
+<td>A compute endpoint with <a href="https://docs.databricks.com/aws/en/oltp/projects/scale-to-zero">scale to zero</a> can suspend after inactivity. Stored data remains. The first connection can wait for compute to resume.</td>
+<td><a href="https://docs.databricks.com/aws/en/oltp/projects/manage-computes">Autoscaling</a> adjusts compute within configured limits. A burst across several endpoints can activate several allocations at once.</td>
+</tr>
+<tr>
+<td><strong>Oracle Fusabase</strong></td>
+<td>A <a href="https://docs.oracle.com/en/database/oracle/backend-with-supabase-apis/26.3/supab/setting-oracle-backend-supabase-apis-projects.html">project</a> binds apps to a schema and related services. Project count alone cannot predict the bill. Budget for the actual Oracle deployment and supporting services.</td>
+<td>Schemas sharing an instance can compete. A team needs to verify capacity limits and workload controls in the chosen deployment. A separate project name alone cannot reserve capacity.</td>
+</tr>
+</tbody></table>
+<p><strong>The economic test.</strong> Pooling works best with staggered peaks. Four apps that each need one unit at peak could share one unit if only one runs at a time and switching has no overhead. If all four peak together, the pool needs four units or some work waits. Metering by operation changes the calculation again. Count reads and writes per completed action before estimating the cost of growth.</p>
+</section><section><h2>3 of 4 · A safe copy of data can still trigger a live action</h2>
+<p>A developer tests a change that updates a record and queues a notification. The database branch protects the original record. The worker that receives the message can still reach the live notification service. Follow the notification. The worker needs its own test identity and a test destination. Even the right identity can send a message to the wrong place.</p>
+<h3>Previewing a whole backend</h3>
+<p><strong>Supabase</strong> creates a <a href="https://supabase.com/docs/guides/platform/manage-your-usage/branching">preview backend</a> with database, authentication and storage services. The developer can seed data or <a href="https://supabase.com/docs/guides/deployment/branching">include data through the dashboard</a>. Supabase substitutes placeholders for sensitive authentication and mail credentials. This reduces accidental credential reuse but leaves the team responsible for test integrations. Preview usage accrues charges outside the spend cap. Separately, a successful query that returns no rows can reflect an access rule. <a href="https://supabase.com/kb/troubleshooting/why-is-my-select-returning-an-empty-data-array-and-i-have-data-in-the-table-xvOPgx">Supabase’s troubleshooting guide</a> illustrates the need to test with real application roles.</p>
+<p><strong>Firebase</strong> <a href="https://firebase.google.com/docs/projects/dev-workflows/general-best-practices">recommends separate projects for development and production</a>. Apps in one project share backend resources. Separate projects make the target explicit, but teams must keep configuration and permissions aligned. <a href="https://firebase.google.com/docs/firestore/security/rules-structure">Firestore server libraries</a> use Google Cloud credentials and bypass Firestore Security Rules. A passing client test gives no assurance about the background worker’s privileges.</p>
+<h3>Starting from a snapshot</h3>
+<p><strong>Snowflake</strong> <a href="https://docs.snowflake.com/en/user-guide/tables-storage-considerations">clones initially share storage</a>. Changes create additional storage obligations as versions diverge. <a href="https://docs.snowflake.com/en/user-guide/object-clone">Cloned tasks start suspended</a>, an important safeguard. Before resuming them, review grants and references to objects outside the clone. Explicit references can still target the original environment.</p>
+<p><strong>Databricks Lakebase</strong> <a href="https://docs.databricks.com/aws/en/oltp/projects/branches/">branches share unchanged pages</a>. Parent and child diverge after creation. This gives two experiments a consistent starting point, but the child does not automatically receive later production changes. Developers apply reviewed schema changes with migration tools. They must also point the application and workers at the right endpoint and isolate external effects.</p>
+<h3>Recreating the application’s access rules</h3>
+<p><strong>Oracle Fusabase</strong> associates applications with a project schema, authentication providers and storage. <a href="https://docs.oracle.com/en/database/oracle/backend-with-supabase-apis/26.3/supab/setting-oracle-backend-supabase-apis-projects.html">Oracle’s setup guide</a> describes project roles and Deep Data Security configuration. It does not establish an equivalent one-step preview across these services. Budget separately for reproducing configuration and testing worker destinations until a deployment demonstrates that capability.</p>
+</section><section><h2>4 of 4 · Fusabase and the practical limits of compatibility</h2>
+<p><strong>Fusabase gives developers familiar ways to build on Oracle.</strong> Oracle calls its relational offering <a href="https://docs.oracle.com/en/database/oracle/backend-with-supabase-apis/26.3/supab/introduction-oracle-backend-for-supabase.html">Oracle Backend with Supabase APIs</a>. A web application uses Oracle’s JavaScript client. Oracle REST Data Services connects the client to Oracle Database. The documented setup requires an Oracle Cloud Infrastructure identity domain. Oracle supports several deployment locations, including on premises. That flexibility gives operators a choice of infrastructure and makes the deployment model essential to any cost comparison.</p>
+<p><a href="https://github.com/oracle/fusabase-js-sdk">Oracle’s public software development kit</a> also contains a separate Firebase-style collections client. This report compares the relational client. Combining the capabilities of both clients would overstate compatibility with either platform.</p>
+<p><strong>The difference becomes visible during a move.</strong> <a href="https://supabase.com/docs/guides/api">Supabase generates its data API through PostgREST</a> over PostgreSQL. A developer might reuse a familiar sign-in flow and still need to rewrite the rules that protect each customer’s records. The database engine, access controls and release workflow still differ. A team with existing Oracle operations can reuse that expertise. A team expecting a hosted Supabase project must establish responsibility for provisioning, upgrades, recovery and preview cleanup before comparing costs. The best test is to move one feature and measure the work.</p>
+<h3>Four checks before choosing a platform</h3>
+<ol>
+<li><strong>Measure idle cost and contention.</strong> Run the four applications separately and then concurrently. Record charges during idle time and the 95th percentile response time for an unaffected application as its neighbor gets busy.</li>
+<li><strong>Measure a usable environment.</strong> Report initial installation and authorization separately. Start the repeat timer at the environment request. Record the first authenticated query, then the first successful application write and read with the intended identity. Record the first request after suspension separately.</li>
+<li><strong>Test authority and recovery.</strong> Run allowed and denied requests as both a client and a worker. Deliver a delayed message after cleanup. Require zero changes to the original records and zero live deliveries. Rehearse a failed deployment and restore the prior version.</li>
+<li><strong>Compare completed work.</strong> Divide total compute, storage, operations and transfer charges, including retries and idle time, by successful isolated runs. Track engineering hours separately. Compare equivalent service coverage and include supporting application services for data-layer products.</li>
+</ol>
+<p><strong>Decision rule.</strong> A quiet portfolio rewards low idle cost. Simultaneous peaks reward predictable capacity. Frequent experimentation rewards repeatable environments and reliable cleanup. For sensitive workflows, reject any design that permits cross-environment access or live side effects before comparing prices.</p>
+</section></main></html>
