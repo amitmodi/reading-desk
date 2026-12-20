@@ -6,8 +6,8 @@ fs.cpSync('dist',dir,{recursive:true});
 const id=[...crypto.createHash('sha256').update(dir).digest('hex').slice(0,32)].map(x=>String.fromCharCode(97+parseInt(x,16))).join('');
 const server=http.createServer((req,res)=>{
  let name=path.basename(req.url.split('?')[0])||'index.html';
- if(!['index.html','sync.js','app.webmanifest','icon.png'].includes(name)){res.writeHead(404);return res.end()}
- res.writeHead(200,{'Content-Type':name==='sync.js'?'application/javascript':'text/html'});res.end(fs.readFileSync('web/'+name))
+ if(!['index.html','practice.html','practice.js','sync.js','app.webmanifest','icon.png'].includes(name)){res.writeHead(404);return res.end()}
+ res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript':'text/html'});res.end(fs.readFileSync('web/'+name))
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let b;
@@ -31,5 +31,20 @@ await d.locator('#file').setInputFiles({name:'sample.json',mimeType:'application
 await d.waitForFunction(()=>state(3).date===1234&&state(0).note==='restore me'&&state(1).note==='keep me');
 await d.click('#historyBtn');await d.locator('#copies a').first().waitFor();
 await d.reload();await d.waitForFunction(()=>state(1).note==='keep me'&&state(3).date===1234);await d.waitForFunction(()=>done(1)&&!done(0));console.log('Passed dashboard closed, extension check, undo, recheck and reload')
+await d.setViewportSize({width:390,height:844});
+await d.click('a[href="practice.html"]');
+const press=label=>d.getByRole('button',{name:label,exact:true}).click();
+const expectLog=async text=>{if(!(await d.innerText('#log')).includes(text))throw Error(text)};
+for(const [label,total] of [['Start without saving',5],['Start with checkpoints',3]]){
+ await press(label);await press('Resume');await expectLog('executions · '+total);
+}
+await press('2 · Isolate changes');await press('Shared queue');await expectLog('Live inbox · 2');
+await press('Route by branch');await expectLog('Live inbox · 0');
+await press('3 · Revoke access');await press('Queue job');await press('Revoke access');
+await press('Trust earlier approval');await expectLog('writes · 1');
+await press('Check before write');await expectLog('writes · 0');
+if(await d.evaluate(()=>document.body.scrollWidth>innerWidth))throw Error('Mobile overflow');
+await d.click('#write');await d.locator('#n20 textarea').waitFor();
+console.log('Passed all three hands-on experiments and notes link');
 }finally{await b?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}
 })()
