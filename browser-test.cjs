@@ -22,8 +22,8 @@ let p=await b.newPage();p.setDefaultTimeout(10000);p.on('pageerror',console.log)
 await p.goto('chrome-extension://'+id+'/desk.html');
 const wait=b.waitForEvent('page',{timeout:10000});await p.check('#check0');const d=await wait;
 d.setDefaultTimeout(10000);
-await d.waitForFunction(()=>window.done?done(0):document.querySelector('#list input')?.checked);
-await d.locator('#list input').first().uncheck();
+await d.waitForFunction(()=>typeof done==='function'&&done(0));
+await d.locator('#list input').nth(3).uncheck();
 await p.waitForFunction(()=>!document.querySelector('#check0').checked);
 await p.check('#check1');await d.waitForFunction(()=>done(1));
 await d.locator('#n1 textarea').evaluate(el=>{el.value='keep me';el.dispatchEvent(new Event('input'))});
@@ -47,12 +47,12 @@ if(await d.evaluate(()=>document.body.scrollWidth>innerWidth))throw Error('Mobil
 await d.click('#write');await d.locator('#n20 textarea').waitFor();
 console.log('Passed all three hands-on experiments and notes link');
 await d.click('#track');
-if(await d.locator('.guide').count()!==8||!((await d.textContent('#hero')).includes('10h 30m')))throw Error('Build track missing');
+if(await d.locator('.guide').count()!==15||!((await d.textContent('#hero')).includes('17h 30m')))throw Error('Build track missing');
 if(await d.evaluate(()=>document.body.scrollWidth>innerWidth))throw Error('Build track overflow');
 await d.locator('#list input').first().check();
 await p.selectOption('#topic','4');await p.waitForFunction(()=>document.querySelector('#check117')?.checked);
 await d.reload();await d.waitForFunction(()=>done(117)&&done(1)&&state(1).note==='keep me');
-await d.selectOption('#budget','60');await d.waitForFunction(()=>document.querySelectorAll('.guide').length===4);
+await d.selectOption('#budget','60');await d.waitForFunction(()=>document.querySelectorAll('.guide').length===9);
 console.log('Passed track order, time filters and progress preservation');
 }finally{await b?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}
 })()

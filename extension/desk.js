@@ -1,5 +1,5 @@
 const topic=document.querySelector('#topic'),time=document.querySelector('#time'),list=document.querySelector('section');
-['Core reading','Agent swarms','Hands-on labs','Further reading','Build a persistent agent'].forEach((x,i)=>topic.add(new Option(x,i)));
+['Core reading','Agent swarms','Hands-on labs','Further reading','Build and test an inventory app'].forEach((x,i)=>topic.add(new Option(x,i)));
 [10,15,30,60,90,120].forEach(x=>time.add(new Option('≤ '+x+' min',x)));
 function update(){
  let total=0,n=0,m=0;
@@ -15,7 +15,7 @@ function update(){
 restore();
 function render(){
  list.replaceChildren();
- for(const [i,[g,title,url,m]] of entries.entries()){
+ for(const [i,[g,title,url,m]] of Array.from(entries.entries()).sort((a,b)=>a[1][0]===8&&b[1][0]===8?a[1][1].localeCompare(b[1][1],'en',{numeric:true}):a[0]-b[0])){
  if(Math.max(0,g-4)!=topic.value||m>+time.value)continue;
  const a=document.createElement('a'),sub=document.createElement('small');
  a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title;

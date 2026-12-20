@@ -4,7 +4,7 @@ if(url.protocol!=='https:'||url.search||url.hash||url.username||url.password)thr
 const html=await readFile('web/index.html','utf8');
 const rows=JSON.parse(html.split('const rows=')[1].split(', groups=')[0]);
 const minutes=JSON.parse(html.match(/const minutes=(.*)/)[1]);
-const entries=rows.map(([g,title,href],i)=>[g,g===8?'Session '+(i-116)+' · '+title:title,g===8?url.href+'#build':href.includes('desktop.invalid')?url.href:href,minutes[i]]);
+const entries=rows.map(([g,title,href],i)=>[g,g===8?rows[i][3]+' · '+title:title,g===8?url.href+'#build':href.includes('desktop.invalid')?url.href:href,minutes[i]]);
 await cp('extension','dist',{recursive:true});
 await writeFile('dist/list.js','const dashboardURL='+JSON.stringify(url.href)+', entries='+JSON.stringify(entries)+';');
 const manifest=JSON.parse(await readFile('extension/manifest.json','utf8'));

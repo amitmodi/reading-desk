@@ -1,13 +1,13 @@
 // Share completion timestamps only with the configured dashboard.
 async function notify(){
  const values=await chrome.storage.local.get();
- const checks=Array.from({length:125},(_,i)=>values['item'+i]);
+ const checks=Array.from({length:132},(_,i)=>values['item'+i]);
  window.postMessage({type:'desk-checks',checks},location.origin);
 }
 window.addEventListener('message',async event=>{
  if(event.source!==window||event.origin!==location.origin||event.data?.type!=='desk-status')return;
  const stored=await chrome.storage.local.get(),updates={};
- for(let i=0;i<125;i++){
+ for(let i=0;i<132;i++){
   const v=event.data.checks?.[i],k='item'+i;
   if(typeof v?.done==='boolean'&&Number.isSafeInteger(v.t)&&v.t>(stored[k]?.t||0))updates[k]={done:v.done,t:v.t};
  }
