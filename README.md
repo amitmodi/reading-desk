@@ -1,6 +1,6 @@
 # Reading Desk
 
-A mobile reading list for articles and hands-on labs. Filter by time, save notes and check off completed readings. The collection contains 114 web links and three placeholders for local exercises.
+A mobile reading list for articles and hands-on labs. Filter by time, save notes and check off completed readings. The collection contains 114 web links, eight guided build sessions and three placeholders for local exercises.
 
 ## Milestones
 

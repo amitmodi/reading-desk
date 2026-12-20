@@ -46,5 +46,13 @@ await press('Check before write');await expectLog('writes · 0');
 if(await d.evaluate(()=>document.body.scrollWidth>innerWidth))throw Error('Mobile overflow');
 await d.click('#write');await d.locator('#n20 textarea').waitFor();
 console.log('Passed all three hands-on experiments and notes link');
+await d.click('#track');
+if(await d.locator('.guide').count()!==8||!((await d.textContent('#hero')).includes('10h 30m')))throw Error('Build track missing');
+if(await d.evaluate(()=>document.body.scrollWidth>innerWidth))throw Error('Build track overflow');
+await d.locator('#list input').first().check();
+await p.selectOption('#topic','4');await p.waitForFunction(()=>document.querySelector('#check117')?.checked);
+await d.reload();await d.waitForFunction(()=>done(117)&&done(1)&&state(1).note==='keep me');
+await d.selectOption('#budget','60');await d.waitForFunction(()=>document.querySelectorAll('.guide').length===4);
+console.log('Passed track order, time filters and progress preservation');
 }finally{await b?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}
 })()

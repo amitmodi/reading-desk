@@ -1,6 +1,6 @@
 const topic=document.querySelector('#topic'),time=document.querySelector('#time'),list=document.querySelector('section');
-['Core reading','Agent swarms','Hands-on labs','Further reading'].forEach((x,i)=>topic.add(new Option(x,i)));
-[10,15,30,60].forEach(x=>time.add(new Option('≤ '+x+' min',x)));
+['Core reading','Agent swarms','Hands-on labs','Further reading','Build a persistent agent'].forEach((x,i)=>topic.add(new Option(x,i)));
+[10,15,30,60,90,120].forEach(x=>time.add(new Option('≤ '+x+' min',x)));
 function update(){
  let total=0,n=0,m=0;
  entries.forEach(([g,,,minutes],i)=>{
@@ -20,7 +20,7 @@ function render(){
  const a=document.createElement('a'),sub=document.createElement('small');
  a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title;
  if(url.startsWith("file:"))a.onclick=e=>{e.preventDefault();chrome.tabs.create({url})};
- sub.textContent=(g===6?'Try':'Read')+' · '+m+' min';a.append(sub);const row=document.createElement('article'),box=document.createElement('input');
+ sub.textContent=(g===8?'Build':g===6?'Try':'Read')+' · '+m+' min';a.append(sub);const row=document.createElement('article'),box=document.createElement('input');
  box.type='checkbox';box.id='check'+i;box.setAttribute('aria-label','Completed: '+title);
  box.onchange=()=>{setCheck(i,{done:box.checked,t:Date.now()});update()};
  row.append(box,a);list.append(row)

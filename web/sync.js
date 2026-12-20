@@ -13,7 +13,7 @@ function mergeBackup(current,backup){
  if(!backup||!backup.data||Array.isArray(backup.data)||typeof backup.data!=='object'||typeof backup.key!=='string'||!backup.key.endsWith('-reader-v1'))throw Error('Invalid backup');
  const result={...current};
  for(const [k,v] of Object.entries(backup.data)){
-  if(!/^(0|[1-9]\d*)$/.test(k)||+k>=117||!v||typeof v!=='object'||Array.isArray(v)||typeof(v.done??false)!=='boolean'||typeof(v.note??'')!=='string'||v.note?.length>30000)throw Error('Invalid item');
+  if(!/^(0|[1-9]\d*)$/.test(k)||+k>=125||!v||typeof v!=='object'||Array.isArray(v)||typeof(v.done??false)!=='boolean'||typeof(v.note??'')!=='string'||v.note?.length>30000)throw Error('Invalid item');
   for(const t of [v.date,v.openedAt,v.checkedAt,v.noteAt])if(t!=null&&(!Number.isSafeInteger(t)||t<0||t>Date.now()+300000))throw Error('Invalid time');
   const a=fields(current[k]),b=fields(v);
   const merged=mergeEntry(a,b);
